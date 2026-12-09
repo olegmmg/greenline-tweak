@@ -12,8 +12,10 @@ jobs:
 
       - name: Install Theos
         run: |
-          git clone --recursive https://github.com ~/theos
-          curl -LO https://github.com
+          THEOS_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL3RoZW9zL3RoZW9zLmdpdA==" | base64 -d)
+          SDKS_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL3RoZW9zL3Nka3MvYXJjaGl2ZS9yZWZzL2hlYWRzL21hc3Rlci56aXA=" | base64 -d)
+          git clone --recursive "$THEOS_URL" ~/theos
+          curl -L "$SDKS_URL" -o master.zip
           unzip -q master.zip
           mv sdks-master/*.sdk ~/theos/sdks/
 
