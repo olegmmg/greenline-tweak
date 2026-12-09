@@ -17,7 +17,6 @@ static NonRotatingWindow *overlayWindow = nil;
 static void SetupGreenLineOverlay(void) {
     if (overlayWindow) return;
 
-    // Находим активную сцену экрана для iOS 16
     UIWindowScene *targetScene = nil;
     for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
         if ([scene isKindOfClass:[UIWindowScene class]]) {
@@ -37,7 +36,7 @@ static void SetupGreenLineOverlay(void) {
         overlayWindow = [[NonRotatingWindow alloc] initWithFrame:bounds];
     }
 
-    overlayWindow.windowLevel = 2000; // Поверх всех системных окон и статус-бара
+    overlayWindow.windowLevel = 2000;
     overlayWindow.userInteractionEnabled = NO;
     overlayWindow.backgroundColor = [UIColor clearColor];
     overlayWindow.clipsToBounds = YES;
@@ -61,23 +60,17 @@ static void SetupGreenLineOverlay(void) {
     secureContainer.frame = bounds;
     secureContainer.userInteractionEnabled = NO;
 
-    // Зелёная OLED-полоса от верха до низа (x = 310, толщина = 2.5 pt)
-    UIView *greenLine = [[UIView alloc] initWithFrame:CGRectMake(310.0, 0, 2.5, 812.0)];
-    greenLine.backgroundColor = [UIColor colorWithRed:0.1 green:1.0 blue:0.2 alpha:1.0];
-    greenLine.layer.shadowColor = [UIColor greenColor].CGColor;
-    greenLine.layer.shadowOffset = CGSizeZero;
-    greenLine.layer.shadowRadius = 4.0;
-    greenLine.layer.shadowOpacity = 1.0;
+    // Оригинальная OLED-линия: резкие края без неона, толщина 3.5 pt (~10.5 физических пикселей)
+    UIView *greenLine = [[UIView alloc] initWithFrame:CGRectMake(310.0, 0, 3.5, 812.0)];
+    greenLine.backgroundColor = [UIColor colorWithRed:0.12 green:1.0 blue:0.18 alpha:1.0];
 
     [secureContainer addSubview:greenLine];
     [overlayWindow addSubview:secureContainer];
 
-    // Обязательно делаем окно видимым без перехвата фокуса
     overlayWindow.hidden = NO;
 }
 
 %ctor {
-    // Запускаем через 3 секунды после старта SpringBoard (работает и при респринге)
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         SetupGreenLineOverlay();
     });
