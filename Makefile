@@ -11,3 +11,6 @@ GreenLineOverlay_CFLAGS = -fobjc-arc
 GreenLineOverlay_FRAMEWORKS = UIKit
 
 include $(THEOS_MAKE_PATH)/tweak.mk
+
+SUBPROJECTS += greenlineprefs
+include $(THEOS_MAKE_PATH)/aggregate.mk
