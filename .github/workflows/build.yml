@@ -13,15 +13,11 @@ jobs:
       - name: Install Theos
         run: |
           THEOS_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL3RoZW9zL3RoZW9zLmdpdA==" | base64 -d)
-          SDKS_URL=$(echo "aHR0cHM6Ly9naXRodWIuY29tL3RoZW9zL3Nka3MvYXJjaGl2ZS9yZWZzL2hlYWRzL21hc3Rlci56aXA=" | base64 -d)
-          git clone --recursive "$THEOS_URL" ~/theos
-          curl -L "$SDKS_URL" -o /tmp/sdks.zip
-          ditto -xk /tmp/sdks.zip /tmp/sdks_extracted
-          mv /tmp/sdks_extracted/sdks-master/*.sdk ~/theos/sdks/
+          git clone --recursive "$THEOS_URL" /Users/runner/theos
 
       - name: Build Package
         env:
-          THEOS: ~/theos
+          THEOS: /Users/runner/theos
         run: make package FINALPACKAGE=1
 
       - name: Upload Deb
@@ -29,4 +25,3 @@ jobs:
         with:
           name: GreenLineOverlay-Deb
           path: packages/*.deb
-
