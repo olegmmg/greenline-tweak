@@ -1,0 +1,13 @@
+THEOS_PACKAGE_SCHEME = rootless
+ARCHS = arm64
+TARGET = iphone:clang:16.5:15.0
+
+include $(THEOS)/makefiles/common.mk
+
+TWEAK_NAME = GreenLineOverlay
+
+GreenLineOverlay_FILES = Tweak.x
+GreenLineOverlay_CFLAGS = -fobjc-arc
+GreenLineOverlay_FRAMEWORKS = UIKit
+
+include $(THEOS_MAKE_PATH)/tweak.mk
