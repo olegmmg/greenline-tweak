@@ -13,6 +13,74 @@
 @end
 
 static NonRotatingWindow *overlayWindow = nil;
+static UIView *greenLine = nil;
+static NSTimer *burnInTimer = nil;
+
+static BOOL isEnabled = YES;
+static CGFloat baseLineX = 310.0;
+static CGFloat lineWidth = 3.5;
+static BOOL antiBurnIn = YES;
+static NSInteger burnInStep = 0;
+
+static NSString *const kPrefsPath = @"/var/jb/var/mobile/Library/Preferences/com.olegmmg.greenlineprefs.plist";
+static NSString *const kPrefsNotification = @"com.olegmmg.greenlineprefs/ReloadPrefs";
+
+static void UpdateLineLayout(void) {
+    if (!overlayWindow || !greenLine) return;
+
+    overlayWindow.hidden = !isEnabled;
+    if (!isEnabled) return;
+
+    CGFloat offset = 0.0;
+    if (antiBurnIn) {
+        // Сдвиг: 0 -> +1.0 pt -> 0 -> -1.0 pt (защита субпикселей OLED)
+        if (burnInStep == 1) offset = 1.0;
+        else if (burnInStep == 3) offset = -1.0;
+    }
+
+    CGFloat finalX = baseLineX + offset;
+    if (finalX < 0) finalX = 0;
+    if (finalX > 375.0 - lineWidth) finalX = 375.0 - lineWidth;
+
+    greenLine.frame = CGRectMake(finalX, 0, lineWidth, 812.0);
+}
+
+static void SetupBurnInTimer(void) {
+    if (burnInTimer) {
+        [burnInTimer invalidate];
+        burnInTimer = nil;
+    }
+    if (antiBurnIn && isEnabled) {
+        burnInTimer = [NSTimer scheduledTimerWithTimeInterval:30.0 repeats:YES block:^(NSTimer * _Nonnull timer) {
+            burnInStep = (burnInStep + 1) % 4;
+            UpdateLineLayout();
+        }];
+    } else {
+        burnInStep = 0;
+    }
+}
+
+static void LoadPreferences(void) {
+    NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
+    if (!prefs) {
+        // Fallback для rootful, если вдруг понадобится
+        prefs = [NSDictionary dictionaryWithContentsOfFile:@"/var/mobile/Library/Preferences/com.olegmmg.greenlineprefs.plist"];
+    }
+
+    isEnabled = prefs[@"enabled"] ? [prefs[@"enabled"] boolValue] : YES;
+    baseLineX = prefs[@"lineX"] ? [prefs[@"lineX"] floatValue] : 310.0;
+    lineWidth = prefs[@"lineWidth"] ? [prefs[@"lineWidth"] floatValue] : 3.5;
+    antiBurnIn = prefs[@"antiBurnIn"] ? [prefs[@"antiBurnIn"] boolValue] : YES;
+
+    UpdateLineLayout();
+    SetupBurnInTimer();
+}
+
+static void PreferencesChangedCallback(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef userInfo) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        LoadPreferences();
+    });
+}
 
 static void SetupGreenLineOverlay(void) {
     if (overlayWindow) return;
@@ -41,7 +109,6 @@ static void SetupGreenLineOverlay(void) {
     overlayWindow.backgroundColor = [UIColor clearColor];
     overlayWindow.clipsToBounds = YES;
 
-    // Скрытый слой iOS для защиты от скриншотов и записи экрана
     UITextField *secureField = [[UITextField alloc] initWithFrame:bounds];
     secureField.secureTextEntry = YES;
     secureField.userInteractionEnabled = NO;
@@ -60,17 +127,25 @@ static void SetupGreenLineOverlay(void) {
     secureContainer.frame = bounds;
     secureContainer.userInteractionEnabled = NO;
 
-    // Оригинальная OLED-линия: резкие края без неона, толщина 3.5 pt (~10.5 физических пикселей)
-    UIView *greenLine = [[UIView alloc] initWithFrame:CGRectMake(310.0, 0, 3.5, 812.0)];
+    greenLine = [[UIView alloc] initWithFrame:CGRectMake(baseLineX, 0, lineWidth, 812.0)];
     greenLine.backgroundColor = [UIColor colorWithRed:0.12 green:1.0 blue:0.18 alpha:1.0];
 
     [secureContainer addSubview:greenLine];
     [overlayWindow addSubview:secureContainer];
 
-    overlayWindow.hidden = NO;
+    LoadPreferences();
 }
 
 %ctor {
+    CFNotificationCenterAddObserver(
+        CFNotificationCenterGetDarwinNotifyCenter(),
+        NULL,
+        PreferencesChangedCallback,
+        (__bridge CFStringRef)kPrefsNotification,
+        NULL,
+        CFNotificationSuspensionBehaviorDeliverImmediately
+    );
+
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         SetupGreenLineOverlay();
     });
