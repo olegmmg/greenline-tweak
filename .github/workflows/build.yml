@@ -1,0 +1,29 @@
+name: Build Rootless Deb
+
+on:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Theos
+        run: |
+          git clone --recursive https://github.com ~/theos
+          curl -LO https://github.com
+          unzip -q master.zip
+          mv sdks-master/*.sdk ~/theos/sdks/
+
+      - name: Build Package
+        env:
+          THEOS: ~/theos
+        run: make package FINALPACKAGE=1
+
+      - name: Upload Deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: GreenLineOverlay-Deb
+          path: packages/*.deb
