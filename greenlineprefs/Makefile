@@ -7,7 +7,7 @@ BUNDLE_NAME = GreenLinePrefs
 
 GreenLinePrefs_FILES = GLPListController.m
 GreenLinePrefs_FRAMEWORKS = UIKit
-GreenLinePrefs_PRIVATE_FRAMEWORKS = Preferences
+GreenLinePrefs_LDFLAGS = -Wl,-undefined,dynamic_lookup
 GreenLinePrefs_INSTALL_PATH = /Library/PreferenceBundles
 GreenLinePrefs_CFLAGS = -fobjc-arc
 
