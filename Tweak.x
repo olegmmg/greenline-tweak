@@ -7,62 +7,78 @@
 - (BOOL)_shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
     return NO;
 }
++ (BOOL)_isSecure {
+    return YES;
+}
 @end
 
 static NonRotatingWindow *overlayWindow = nil;
 
-%hook SpringBoard
+static void SetupGreenLineOverlay(void) {
+    if (overlayWindow) return;
 
-- (void)applicationDidFinishLaunching:(id)application {
-    %orig;
-    
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        // Жёсткий размер экрана iPhone X без поворота
-        CGRect bounds = CGRectMake(0, 0, 375, 812);
-        
-        overlayWindow = [[NonRotatingWindow alloc] initWithFrame:bounds];
-        overlayWindow.windowLevel = UIWindowLevelAlert + 1000;
-        overlayWindow.userInteractionEnabled = NO;
-        overlayWindow.backgroundColor = [UIColor clearColor];
-        
-        // Защищённый слой iOS (вырезается на скриншотах и записях экрана)
-        UITextField *secureField = [[UITextField alloc] initWithFrame:bounds];
-        secureField.secureTextEntry = YES;
-        secureField.userInteractionEnabled = NO;
-        
-        UIView *secureContainer = nil;
-        for (UIView *subview in secureField.subviews) {
-            if ([NSStringFromClass([subview class]) containsString:@"CanvasView"] || 
-                [NSStringFromClass([subview class]) containsString:@"TextLayout"]) {
-                secureContainer = subview;
+    // Находим активную сцену экрана для iOS 16
+    UIWindowScene *targetScene = nil;
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if ([scene isKindOfClass:[UIWindowScene class]]) {
+            targetScene = (UIWindowScene *)scene;
+            if (scene.activationState == UISceneActivationStateForegroundActive) {
                 break;
             }
         }
-        if (!secureContainer) {
-            secureContainer = secureField.subviews.firstObject ?: secureField;
+    }
+
+    CGRect bounds = CGRectMake(0, 0, 375, 812);
+
+    if (targetScene) {
+        overlayWindow = [[NonRotatingWindow alloc] initWithWindowScene:targetScene];
+        overlayWindow.frame = bounds;
+    } else {
+        overlayWindow = [[NonRotatingWindow alloc] initWithFrame:bounds];
+    }
+
+    overlayWindow.windowLevel = 2000; // Поверх всех системных окон и статус-бара
+    overlayWindow.userInteractionEnabled = NO;
+    overlayWindow.backgroundColor = [UIColor clearColor];
+    overlayWindow.clipsToBounds = YES;
+
+    // Скрытый слой iOS для защиты от скриншотов и записи экрана
+    UITextField *secureField = [[UITextField alloc] initWithFrame:bounds];
+    secureField.secureTextEntry = YES;
+    secureField.userInteractionEnabled = NO;
+
+    UIView *secureContainer = nil;
+    for (UIView *subview in secureField.subviews) {
+        NSString *cls = NSStringFromClass([subview class]);
+        if ([cls containsString:@"CanvasView"] || [cls containsString:@"TextLayout"]) {
+            secureContainer = subview;
+            break;
         }
-        secureContainer.frame = bounds;
-        
-        // Параметры зелёной полосы:
-        // x = 310 (ближе к правому краю; центр экрана = 187, левый край = 40)
-        // width = 2.0 (толщина в поинтах; на OLED iPhone X это ровно 6 пикселей)
-        CGFloat lineX = 310.0;
-        CGFloat lineWidth = 2.0;
-        
-        UIView *greenLine = [[UIView alloc] initWithFrame:CGRectMake(lineX, 0, lineWidth, 812)];
-        // Яркий кислотно-зелёный OLED цвет
-        greenLine.backgroundColor = [UIColor colorWithRed:0.15 green:1.0 blue:0.25 alpha:1.0];
-        
-        // Лёгкое зелёное свечение по краям, как у битой OLED-матрицы
-        greenLine.layer.shadowColor = [UIColor greenColor].CGColor;
-        greenLine.layer.shadowOffset = CGSizeZero;
-        greenLine.layer.shadowRadius = 3.0;
-        greenLine.layer.shadowOpacity = 0.9;
-        
-        [secureContainer addSubview:greenLine];
-        [overlayWindow addSubview:secureContainer];
-        overlayWindow.hidden = NO;
-    });
+    }
+    if (!secureContainer) {
+        secureContainer = secureField.subviews.firstObject ?: secureField;
+    }
+    secureContainer.frame = bounds;
+    secureContainer.userInteractionEnabled = NO;
+
+    // Зелёная OLED-полоса от верха до низа (x = 310, толщина = 2.5 pt)
+    UIView *greenLine = [[UIView alloc] initWithFrame:CGRectMake(310.0, 0, 2.5, 812.0)];
+    greenLine.backgroundColor = [UIColor colorWithRed:0.1 green:1.0 blue:0.2 alpha:1.0];
+    greenLine.layer.shadowColor = [UIColor greenColor].CGColor;
+    greenLine.layer.shadowOffset = CGSizeZero;
+    greenLine.layer.shadowRadius = 4.0;
+    greenLine.layer.shadowOpacity = 1.0;
+
+    [secureContainer addSubview:greenLine];
+    [overlayWindow addSubview:secureContainer];
+
+    // Обязательно делаем окно видимым без перехвата фокуса
+    overlayWindow.hidden = NO;
 }
 
-%end
+%ctor {
+    // Запускаем через 3 секунды после старта SpringBoard (работает и при респринге)
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        SetupGreenLineOverlay();
+    });
+}
