@@ -7,7 +7,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Основные настройки</string>
+			<string>Общее управление</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -31,9 +31,9 @@
 			<key>defaults</key>
 			<string>com.olegmmg.greenlineprefs</string>
 			<key>key</key>
-			<string>wreckedMode</string>
+			<string>antiBurnIn</string>
 			<key>label</key>
-			<string>Режим «Экран в хлам» (линии + пятна)</string>
+			<string>Антивыгорание OLED (сдвиг ±1 pt)</string>
 			<key>PostNotification</key>
 			<string>com.olegmmg.greenlineprefs/ReloadPrefs</string>
 		</dict>
@@ -41,69 +41,33 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>Главная зелёная линия — Позиция X</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSliderCell</string>
-			<key>default</key>
-			<real>310.0</real>
-			<key>defaults</key>
-			<string>com.olegmmg.greenlineprefs</string>
-			<key>key</key>
-			<string>lineX</string>
-			<key>min</key>
-			<real>0.0</real>
-			<key>max</key>
-			<real>375.0</real>
-			<key>showValue</key>
-			<true/>
-			<key>PostNotification</key>
-			<string>com.olegmmg.greenlineprefs/ReloadPrefs</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>Главная зелёная линия — Ширина</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSliderCell</string>
-			<key>default</key>
-			<real>3.5</real>
-			<key>defaults</key>
-			<string>com.olegmmg.greenlineprefs</string>
-			<key>key</key>
-			<string>lineWidth</string>
-			<key>min</key>
-			<real>0.5</real>
-			<key>max</key>
-			<real>15.0</real>
-			<key>showValue</key>
-			<true/>
-			<key>PostNotification</key>
-			<string>com.olegmmg.greenlineprefs/ReloadPrefs</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>Защита экрана</string>
-			<key>footerText</key>
-			<string>Раз в 30 секунд слегка сдвигает все линии и пятна на 1 поинт влево-вправо, предотвращая реальное выгорание OLED-дисплея.</string>
+			<string>Быстрые пресеты</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>default</key>
-			<true/>
+			<false/>
 			<key>defaults</key>
 			<string>com.olegmmg.greenlineprefs</string>
 			<key>key</key>
-			<string>antiBurnIn</string>
+			<string>wreckedLines</string>
 			<key>label</key>
-			<string>Антивыгорание OLED</string>
+			<string>Пресет «В хлам» (пучок линий)</string>
+			<key>PostNotification</key>
+			<string>com.olegmmg.greenlineprefs/ReloadPrefs</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.olegmmg.greenlineprefs</string>
+			<key>key</key>
+			<string>wreckedSpots</string>
+			<key>label</key>
+			<string>Пресет «Чёрные пятна»</string>
 			<key>PostNotification</key>
 			<string>com.olegmmg.greenlineprefs/ReloadPrefs</string>
 		</dict>
