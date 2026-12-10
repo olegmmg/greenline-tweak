@@ -1,9 +1,9 @@
 Package: com.olegmmg.greenline
 Name: GreenLineOverlay
-Version: 1.0.0
+Version: 1.1.0
 Architecture: iphoneos-arm64
-Description: Green line overlay hidden from screenshots
+Description: Shattered OLED screen & green lines overlay hidden from screenshots
 Maintainer: olegmmg
 Author: olegmmg
 Section: Tweaks
-Depends: mobilesubstrate
+Depends: mobilesubstrate, preferenceloader
