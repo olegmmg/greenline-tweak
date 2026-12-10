@@ -94,25 +94,15 @@ static void AddOLEDLine(UIView *parent, CGFloat x, CGFloat y, CGFloat w, CGFloat
     [parent addSubview:line];
 }
 
-static void AddOLEDInkBlob(UIView *parent, CGPoint center, CGFloat rx, CGFloat ry) {
-    // Неровная клякса вытекших пикселей OLED
-    UIBezierPath *path = [UIBezierPath bezierPath];
-    NSInteger points = 16;
-    CGFloat offsets[] = {1.0, 0.82, 1.12, 0.9, 1.18, 0.78, 1.05, 0.95, 1.15, 0.85, 1.08, 0.76, 1.14, 0.92, 1.04, 0.88};
-    for (NSInteger i = 0; i < points; i++) {
-        CGFloat angle = (2.0 * M_PI * i) / points;
-        CGFloat rScale = offsets[i % 16];
-        CGFloat px = center.x + cos(angle) * rx * rScale;
-        CGFloat py = center.y + sin(angle) * ry * rScale;
-        if (i == 0) [path moveToPoint:CGPointMake(px, py)];
-        else [path addLineToPoint:CGPointMake(px, py)];
-    }
-    [path closePath];
+static void AddRoundOLEDSpot(UIView *parent, CGPoint center, CGFloat rx, CGFloat ry) {
+    // Гладкое круглое/овальное чёрное пятно вытекшего OLED
+    CGRect ovalRect = CGRectMake(center.x - rx, center.y - ry, rx * 2.0, ry * 2.0);
+    UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:ovalRect];
 
-    CAShapeLayer *blob = [CAShapeLayer layer];
-    blob.path = path.CGPath;
-    blob.fillColor = [UIColor blackColor].CGColor;
-    [parent.layer addSublayer:blob];
+    CAShapeLayer *spot = [CAShapeLayer layer];
+    spot.path = path.CGPath;
+    spot.fillColor = [UIColor blackColor].CGColor;
+    [parent.layer addSublayer:spot];
 }
 
 static void BuildWreckedEffects(UIView *container) {
@@ -139,16 +129,15 @@ static void BuildWreckedEffects(UIView *container) {
     AddOLEDLine(container, 338.0, 0, 1.0, 812.0, oledWhite);
     AddOLEDLine(container, 351.0, 0, 2.2, 812.0, oledGreen);
 
-    // Горизонтальная трещина-полоса из места удара
-    AddOLEDLine(container, 260.0, 518.0, 115.0, 1.5, oledGreen);
-    AddOLEDLine(container, 290.0, 521.0, 85.0,  1.0, oledPink);
+    // Горизонтальная битая нить из места удара
+    AddOLEDLine(container, 275.0, 518.0, 100.0, 1.5, oledGreen);
+    AddOLEDLine(container, 300.0, 521.0, 75.0,  1.0, oledPink);
 
-    // Чёрные пятна вытекшей матрицы (точка удара справа снизу + подтёк у выреза сверху)
-    AddOLEDInkBlob(container, CGPointMake(362.0, 520.0), 42.0, 68.0);
-    AddOLEDInkBlob(container, CGPointMake(332.0, 535.0), 22.0, 34.0);
-    AddOLEDInkBlob(container, CGPointMake(368.0, 445.0), 18.0, 28.0);
-    AddOLEDInkBlob(container, CGPointMake(78.0,  34.0),  26.0, 20.0);
-    AddOLEDInkBlob(container, CGPointMake(52.0,  46.0),  14.0, 12.0);
+    // Реалистичные круглые/овальные чёрные пятна (верхнее левое ухо полностью чистое!)
+    AddRoundOLEDSpot(container, CGPointMake(365.0, 520.0), 34.0, 46.0); // Основной полукруг у правого края
+    AddRoundOLEDSpot(container, CGPointMake(344.0, 536.0), 20.0, 24.0); // Перетекающий круг рядом
+    AddRoundOLEDSpot(container, CGPointMake(370.0, 465.0), 16.0, 20.0); // Малый овал чуть выше
+    AddRoundOLEDSpot(container, CGPointMake(8.0,   620.0), 18.0, 24.0); // Небольшое круглое пятно у левого нижнего края
 }
 
 static void SetupGreenLineOverlay(void) {
