@@ -1,6 +1,6 @@
-THEOS_PACKAGE_SCHEME = rootless
-ARCHS = arm64
-TARGET = iphone:clang:latest:15.0
+export THEOS_PACKAGE_SCHEME = rootless
+export ARCHS = arm64
+export TARGET = iphone:clang:latest:15.0
 
 include $(THEOS)/makefiles/common.mk
 
